@@ -31,11 +31,11 @@
   $('#escenario').insertBefore(fxC, $('#capaOver'));
 
   // ───────────────── el sonido de los vídeos: cada <video> suena por Web Audio (para poder subirlo y bajarlo) ─────────────────
-  const gVid = new Map();
+  const gVid = new Map(), gBaja = new Map();   // gBaja: un segundo control, solo para bajar el ambiente mientras suena la pieza (b3)
   function conecta(el) {
     if (gVid.has(el)) return gVid.get(el);
     let g = null;
-    try { const a = MAG.audio(); const s = a.createMediaElementSource(el); g = a.createGain(); s.connect(g); g.connect(MAG.master); }
+    try { const a = MAG.audio(); const s = a.createMediaElementSource(el); g = a.createGain(); const d = a.createGain(); s.connect(g); g.connect(d); d.connect(MAG.master); gBaja.set(el, d); }
     catch (e) { console.warn('[MAG] el vídeo suena sin Web Audio', e); g = null; }
     gVid.set(el, g); return g;
   }
@@ -317,14 +317,17 @@
       const o = { t: q.pieza.t, fuente: null, buf: null, deAlumno: false, g: null };
       const ejemplo = () => (MAG.R['a/b3_pieza_ejemplo.mp3'] && MAG.R['a/b3_pieza_ejemplo.mp3'].buf) || null;
       /* la pieza por la radio, con el mismo equilibrio que en la animática (allí: −8 dB y el filtro de radio): se iguala por
-         SONORIDAD (−36 dB RMS antes del filtro), sin pasar de −3 dBFS de pico; la de ejemplo queda como en el vídeo */
+         SONORIDAD (−22 dB RMS antes del filtro; antes −36 y casi no se oía), sin pasar de −1,5 dBFS de pico; y el ambiente del vídeo baja mientras suena */
       const ganancia = b => {
         let s = 0, n = 0, pk = 0;
         for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c); for (let i = 0; i < d.length; i += 3) { const v = d[i]; s += v * v; n++; if (v > pk) pk = v; else if (-v > pk) pk = -v; } }
         const rms = 10 * Math.log10(s / Math.max(1, n) + 1e-12);
-        return Math.max(-24, Math.min(8, Math.min(-36 - rms, -3 - 20 * Math.log10(pk + 1e-9))));
+        return Math.max(-24, Math.min(10, Math.min(-22 - rms, -1.5 - 20 * Math.log10(pk + 1e-9))));   // 17-nov: −36 → −22 dB RMS (se oía muy bajita)
       };
-      const para = () => { if (o.fuente) { try { o.fuente.stop(); } catch (e) {} try { o.g.disconnect(); } catch (e) {} o.fuente = null; } };
+      /* mientras suena la pieza, el ambiente del vídeo (salón, café, barcaza, panadería) baja a BAJA_AMB y luego vuelve */
+      const BAJA_AMB = 0.35;
+      const sube = () => { const d = run.el && gBaja.get(run.el); if (!d) return; try { const n = MAG.audio().currentTime; d.gain.cancelScheduledValues(n); d.gain.setValueAtTime(d.gain.value, n); d.gain.linearRampToValueAtTime(1, n + 0.25); } catch (e) {} };
+      const para = () => { if (o.fuente) { try { o.fuente.stop(); } catch (e) {} try { o.g.disconnect(); } catch (e) {} o.fuente = null; sube(); } };
       const programa = () => {
         para(); if (!o.buf || !run.vivo || run.pausada || run.salto || P_k(run) !== q) return;
         const a = MAG.audio(), t = tParte();
@@ -332,7 +335,11 @@
         if (off >= o.buf.duration - 0.05) return;
         const f = MAG.filtro('radio'), g = a.createGain(); g.gain.value = MAG.db(o.db);
         const s = a.createBufferSource(); s.buffer = o.buf; s.connect(f.entrada); f.salida.connect(g); g.connect(MAG.master);
-        s.start(a.currentTime + Math.max(0, dt), off); o.fuente = s; o.g = g;
+        const t0 = a.currentTime + Math.max(0, dt), t1 = t0 + (o.buf.duration - off);
+        s.start(t0, off); o.fuente = s; o.g = g;
+        if (run.el) conecta(run.el);
+        const d = run.el && gBaja.get(run.el);
+        if (d) { try { const n = a.currentTime; d.gain.cancelScheduledValues(n); d.gain.setValueAtTime(d.gain.value, n); d.gain.setValueAtTime(d.gain.value, Math.max(n, t0 - 0.4)); d.gain.linearRampToValueAtTime(BAJA_AMB, Math.max(n + 0.05, t0 + 0.3)); d.gain.setValueAtTime(BAJA_AMB, Math.max(n + 0.1, t1 - 0.6)); d.gain.linearRampToValueAtTime(1, Math.max(n + 0.2, t1 + 0.4)); } catch (e) {} }
       };
       ov.sonar = () => { programa(); }; ov.parar = para;
       est.pieza = o;
