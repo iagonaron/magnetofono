@@ -56,3 +56,4 @@ Lo de antes del 20-oct (subidas del 18-oct, motor v2 y v3) está apuntado en el 
   Sobra (no lo usa nada): cinta/r/p_b1_00.mp4.p09.
   DESHACER: volver a subir los ficheros del commit 19c429a (el de antes del 20-oct). Los pequeños también están en Dropbox,
   APPs/_PARA BORRAR/20-oct-2026-magnetofono/ (con COMO-DESHACER.txt).
+- 5-dic-2026 08:26 · HECHO · Claude (conversación SEGURIDAD de Iago) · aviso de errores (Sentry): ya no manda el identificador de la cuenta ni lo que venga tras «?» en las direcciones (decisión 68 de SEGURIDAD-DATOS-DIC-2026/DECISIONES.md). Solo cambia el bloque beforeSend. Deshacer: git revert de este commit.

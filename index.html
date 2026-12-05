@@ -10,7 +10,12 @@ if(window.Sentry && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){
     initialScope:{ tags:{ app:'magnetofono' } },
     ignoreErrors:['ResizeObserver loop','Non-Error promise rejection','AbortError','Load failed','NetworkError','Failed to fetch'],
     beforeSend:function(ev){
-      try{ var s=(JSON.parse(localStorage.getItem('lmeav_session')||localStorage.getItem('lmpro_session')||'null')||window.__LM_SES||null); if(s&&s.id){ ev.tags=ev.tags||{}; ev.tags.cuenta=String(s.id); } }catch(e){}
+      /* (5-dic-2026, Iago, protección de datos) el aviso de errores NO lleva ningún dato de la cuenta: ni su identificador ni lo que venga en la dirección de la página */
+      try{ var lmQ=function(u){ return typeof u==='string' ? u.split('?')[0].split('#')[0] : u; };
+        if(ev.tags){ delete ev.tags.cuenta; delete ev.tags.estado; }
+        if(ev.request){ ev.request.url=lmQ(ev.request.url); delete ev.request.query_string; delete ev.request.cookies; if(ev.request.headers){ delete ev.request.headers.Referer; delete ev.request.headers.referer; } }
+        (ev.breadcrumbs||[]).forEach(function(b){ if(b&&b.data){ ['url','from','to'].forEach(function(k){ if(b.data[k]) b.data[k]=lmQ(b.data[k]); }); } });
+      }catch(e){}
       if(ev.user) delete ev.user;
       return ev;
     }
