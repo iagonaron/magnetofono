@@ -1,28 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<!-- Sentry (17-sep-2026): errores JS en produccion. Sin datos personales: solo el id anonimo de la cuenta como etiqueta. -->
-<script src="https://browser.sentry-cdn.com/10.70.0/bundle.min.js" crossorigin="anonymous"></script>
-<script>
-if(window.Sentry && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){
-  Sentry.init({ dsn:'https://c2f1bb8373171bd486ca2ec64d472b33@o4512064125861888.ingest.de.sentry.io/4512064142704720',
-    release:'magnetofono@2026-09-17', environment:'production', sendDefaultPii:false,
-    initialScope:{ tags:{ app:'magnetofono' } },
-    ignoreErrors:['ResizeObserver loop','Non-Error promise rejection','AbortError','Load failed','NetworkError','Failed to fetch'],
-    beforeSend:function(ev){
-      /* (5-dic-2026, Iago, protección de datos) el aviso de errores NO lleva ningún dato de la cuenta: ni su identificador ni lo que venga en la dirección de la página */
-      try{ var lmQ=function(u){ return typeof u==='string' ? u.split('?')[0].split('#')[0] : u; };
-        if(ev.tags){ delete ev.tags.cuenta; delete ev.tags.estado; }
-        if(ev.request){ ev.request.url=lmQ(ev.request.url); delete ev.request.query_string; delete ev.request.cookies; if(ev.request.headers){ delete ev.request.headers.Referer; delete ev.request.headers.referer; } }
-        (ev.breadcrumbs||[]).forEach(function(b){ if(b&&b.data){ ['url','from','to'].forEach(function(k){ if(b.data[k]) b.data[k]=lmQ(b.data[k]); }); } });
-      }catch(e){}
-      if(ev.user) delete ev.user;
-      return ev;
-    }
-  });
-}
-</script>
-
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Magnetófono — cómo graba y reproduce, y taller de música concreta</title>
